@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Typing Master</title>
+    <!-- External Libraries for Graph and JPG Export -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        /* Global Styles & Font */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Bahnschrift', 'Segoe UI', 'Roboto', sans-serif;
+            background-color: #eef2f5;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: #ffffff;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            width: 100%;
+            max-width: 900px;
+            transition: all 0.3s ease;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .title {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #007BFF;
+            font-size: 2.5rem;
+        }
+
+        /* Forms and Inputs */
+        #setup-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group label {
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input[type="text"], select {
+            padding: 12px 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: 'Bahnschrift', sans-serif;
+            transition: all 0.2s ease-in-out;
+        }
+
+        input[type="text"]:focus, select:focus {
+            outline: none;
+            border-color: #007BFF;
+            box-shadow: 0 0 5px rgba(0, 123, 255, 0.5);
+        }
+
+        .input-group.checkbox-group {
+            flex-direction: row;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-group.checkbox-group label {
+            margin-bottom: 0;
+        }
+
+
+        /* Buttons and Hover Effects */
+        .btn {
+            padding: 12px 20px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            font-family: 'Bahnschrift', sans-serif;
+            color: #fff;
+            background: linear-gradient(45deg, #007BFF, #0056b3);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 123, 255, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #6c757d, #5a6268);
+        }
+
+        .btn-secondary:hover {
+             box-shadow: 0 5px 15px rgba(108, 117, 125, 0.4);
+        }
+
+        .results-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+
+        /* Typing Screen */
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 1.50em;
+        }
+
+        .stat {
+            color: #333;
+            font-weight: bold;
+        }
+
+        .typing-text {
+            font-size: 1.7rem; /* As requested */
+            line-height: 1.6;
+            letter-spacing: 1px;
+            text-align: justify; /* As requested */
+        }
+
+        #paragraph-display {
+            color: #888;
+            user-select: none;
+            margin-bottom: 20px;
+        }
+
+        #paragraph-display span.correct { color: #28a745; }
+        #paragraph-display span.incorrect { color: #dc3545; text-decoration: underline; font-weight: bold; }
+        #paragraph-display span.active { background-color: #007bff30; padding: 2px 0; border-radius: 4px; } /* Blinking cursor on word */
+
+        #typing-input {
+            width: 100%;
+            height: 150px;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            resize: none;
+        }
+        #typing-input:focus { outline: none; border-color: #007BFF; }
+
+        /* Results Screen */
+        #report-card {
+            padding: 30px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        #user-info-display {
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 1.2rem;
+            color: #555;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .result-box {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .result-box h3 {
+            margin-bottom: 10px;
+            color: #007BFF;
+        }
+
+        .result-box p {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        .chart-container {
+            margin-bottom: 30px;
+        }
+
+        #mistakes-details h3 {
+            text-align: center;
+            margin-bottom: 15px;
+            color: #dc3545;
+        }
+
+        #mistakes-list {
+            background: #fdeeee;
+            padding: 15px;
+            border-radius: 8px;
+            max-height: 150px;
+            overflow-y: auto;
+            font-family: monospace;
+        }
+        #mistakes-list div {
+            margin-bottom: 5px;
+        }
+        #mistakes-list .original-word { color: #28a745; }
+        #mistakes-list .typed-word { color: #dc3545; text-decoration: line-through; }
+
+
+        /* Spinner for Download Button */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid #fff;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .btn .btn-text.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Setup Screen -->
+        <div id="setup-screen">
+            <h1 class="title">Typing Master</h1>
+            <form id="setup-form">
+                <div class="input-group">
+                    <label for="name-input">Enter Name:</label>
+                    <input type="text" id="name-input" required>
+                </div>
+                <div class="input-group">
+                    <label for="rollno-input">Enter Roll No:</label>
+                    <input type="text" id="rollno-input" required>
+                </div>
+                <div class="input-group">
+                    <label for="paragraph-select">Select a Paragraph:</label>
+                    <select id="paragraph-select"></select>
+                </div>
+                <div class="input-group">
+                    <label for="time-select">Select Time Duration:</label>
+                    <select id="time-select">
+                        <option value="60">1 Minute</option>
+                        <option value="120">2 Minutes</option>
+                        <option value="180">3 Minutes</option>
+                        <option value="240">4 Minutes</option>
+                        <option value="300">5 Minutes</option>
+                    </select>
+                </div>
+                <!-- FEATURE 1: Backspace Toggle -->
+                <div class="input-group checkbox-group">
+                    <input type="checkbox" id="backspace-toggle" checked>
+                    <label for="backspace-toggle">Enable Backspace</label>
+                </div>
+                <button type="submit" id="start-btn" class="btn">Start Typing</button>
+            </form>
+        </div>
+
+        <!-- Typing Screen -->
+        <div id="typing-screen" class="hidden">
+            <div class="stats-bar">
+                <div class="stat">Timer: <span id="timer">00:00</span></div>
+                <div class="stat">WPM: <span id="wpm">0</span></div>
+                <div class="stat">Mistakes: <span id="mistakes">0</span></div>
+            </div>
+            <div id="paragraph-display" class="typing-text"></div>
+            <textarea id="typing-input" class="typing-text" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+            <button id="restart-btn" class="btn btn-secondary">Restart</button>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results-screen" class="hidden">
+            <div id="report-card">
+                <h2 class="title">Typing Report</h2>
+                <div id="user-info-display"></div>
+                <div class="results-grid">
+                    <div class="result-box">
+                        <h3>WPM</h3>
+                        <p id="result-wpm">0</p>
+                    </div>
+                    <div class="result-box">
+                        <h3>Accuracy</h3>
+                        <p id="result-accuracy">0%</p>
+                    </div>
+                    <div class="result-box">
+                        <h3>Total Mistakes</h3>
+                        <p id="result-mistakes">0</p>
+                    </div>
+                    <div class="result-box">
+                        <h3>Time Taken</h3>
+                        <p id="result-time">0s</p>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="wpm-chart"></canvas>
+                </div>
+                <div id="mistakes-details" class="hidden">
+                    <h3>Mistakes Breakdown (Original -> Your Word)</h3>
+                    <div id="mistakes-list"></div>
+                </div>
+            </div>
+            <div class="results-buttons">
+                <!-- FEATURE 3: Restart Button on Result Screen -->
+                <button id="restart-from-results-btn" class="btn btn-secondary">Restart Test</button>
+                <button id="download-report-btn" class="btn">
+                    <span class="btn-text">Download Report (JPG)</span>
+                    <div class="spinner hidden"></div>
+                </button>
+                <!-- FEATURE 2: Download Mistakes Button -->
+                <button id="download-mistakes-btn" class="btn btn-secondary hidden">
+                    <span class="btn-text">Download Mistakes (JPG)</span>
+                    <div class="spinner hidden"></div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- DOM Elements ---
+        const setupScreen = document.getElementById('setup-screen');
+        const typingScreen = document.getElementById('typing-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        
+        const nameInput = document.getElementById('name-input');
+        const rollNoInput = document.getElementById('rollno-input');
+        const paragraphSelect = document.getElementById('paragraph-select');
+        const timeSelect = document.getElementById('time-select');
+        const backspaceToggle = document.getElementById('backspace-toggle'); // Feature 1
+        const startBtn = document.getElementById('start-btn');
+        
+        const timerDisplay = document.getElementById('timer');
+        const wpmDisplay = document.getElementById('wpm');
+        const mistakesDisplay = document.getElementById('mistakes');
+        const paragraphDisplay = document.getElementById('paragraph-display');
+        const typingInput = document.getElementById('typing-input');
+        const restartBtn = document.getElementById('restart-btn');
+        const restartFromResultsBtn = document.getElementById('restart-from-results-btn'); // Feature 3
+
+        const resultWpm = document.getElementById('result-wpm');
+        const resultAccuracy = document.getElementById('result-accuracy');
+        const resultMistakes = document.getElementById('result-mistakes');
+        const resultTime = document.getElementById('result-time');
+        const userInfoDisplay = document.getElementById('user-info-display');
+        const mistakesDetails = document.getElementById('mistakes-details');
+        const mistakesList = document.getElementById('mistakes-list');
+        const downloadReportBtn = document.getElementById('download-report-btn');
+        const downloadMistakesBtn = document.getElementById('download-mistakes-btn'); // Feature 2
+
+        // --- State Variables ---
+        let timer;
+        let timeLimit;
+        let timeLeft;
+        let wpmInterval;
+        let charTyped = 0;
+        let totalMistakes = 0;
+        let totalChars = 0;
+        let paragraphWords = [];
+        let currentWordIndex = 0;
+        let isTyping = false;
+        let mistakeLog = [];
+        let wpmHistory = [];
+        let wpmChart;
+        let isBackspaceEnabled = true; // Feature 1
+
+        // --- Paragraphs (Aap yahan saare paragraphs daal dein) ---
+        const paragraphs = [
+     
+    
+{ name: "Home Row Exercise 1", text: "a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; a s d f j k l ; " },
+
+{ name: "Home Row Exercise 2", text: "asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; asdfjkl; " },
+
+{ name: "Home Row Exercise 3", text: "asdf jkl; asdf jkl; fj fj fj fj asdf jkl; asdf jkl; asdf jkl; asdf jkl; fj fj fj fj asdf jkl; asdf jkl; asdf jkl; asdf jkl; fj fj fj fj asdf jkl; asdf jkl; asdf jkl; asdf jkl; fj fj fj fj asdf jkl; asdf jkl; asdf jkl; asdf jkl; fj fj fj fj asdf jkl; asdf jkl; asdf jkl; asdf jkl; fj fj fj fj asdf jkl; asdf jkl; asdf jkl; asdf jkl; fj fj fj fj asdf jkl; asdf jkl; asdf jkl; asdf jkl; fj fj fj fj asdf jkl; asdf jkl; asdf jkl; asdf jkl; fj fj fj fj asdf jkl; asdf jkl; asdf jkl; asdf jkl; fj fj fj fj asdf jkl; asdf jkl; asdf jkl; asdf jkl; fj fj fj fj asdf jkl; asdf jkl; asdf jkl; asdf jkl; fj fj fj fj asdf jkl; asdf jkl; " },
+
+{ name: "Home Row Exercise 4", text: " aa ss dd ff jj kk ll ;; asdf jkl; asdf jkl; asdf jkl; aa ss dd ff jj kk ll ;; asdf jkl; asdf jkl; asdf jkl; aa ss dd ff jj kk ll ;; asdf jkl; asdf jkl; asdf jkl; aa ss dd ff jj kk ll ;; asdf jkl; asdf jkl; asdf jkl; aa ss dd ff jj kk ll ;; asdf jkl; asdf jkl; asdf jkl; aa ss dd ff jj kk ll ;; asdf jkl; asdf jkl; asdf jkl; aa ss dd ff jj kk ll ;; asdf jkl; asdf jkl; asdf jkl; aa ss dd ff jj kk ll ;; asdf jkl; asdf jkl; asdf jkl; aa ss dd ff jj kk ll ;; asdf jkl; asdf jkl; asdf jkl; aa ss dd ff jj kk ll ;; asdf jkl; asdf jkl; asdf jkl; aa ss dd ff jj kk ll ;; asdf jkl; asdf jkl; asdf jkl; aa ss dd ff jj kk ll ;; asdf jkl; asdf jkl; asdf jkl; aa ss dd ff jj kk ll ;; asdf jkl; asdf jkl; asdf jkl; aa ss dd ff jj kk ll ;; asdf jkl; asdf jkl; asdf jkl; " },
+
+
+{ name: "Home Row Exercise 5", text: "asdf jkl; asdf jkl; asdf jkl; asdf jkl; keep fingers on home row asdf jkl; asdf jkl; asdf jkl; asdf jkl; asdf jkl; keep fingers on home row asdf jkl; asdf jkl; asdf jkl; asdf jkl; asdf jkl; keep fingers on home row asdf jkl; asdf jkl; asdf jkl; asdf jkl; asdf jkl; keep fingers on home row asdf jkl; asdf jkl; asdf jkl; asdf jkl; asdf jkl; keep fingers on home row asdf jkl; asdf jkl; asdf jkl; asdf jkl; asdf jkl; keep fingers on home row asdf jkl; " },
+          
+{ name: "Top Row Exercise 1", text: "q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p q w e r t y u i o p " },
+
+{ name: "Top Row Exercise 2", text: "qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op qw er ty ui op " },
+
+{ name: "Top Row Exercise 3", text: "q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p q w e r t q w e r t y u i o p " },
+
+{ name: "Top Row Exercise 4", text: "qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op qw qw er er ty ty ui ui op op " },
+
+{ name: "Top Row Exercise 5", text: "qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop qwertyuiop " },
+
+{ name: "Top Row Exercise 6", text: "qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p " },
+
+{ name: "Top Row Exercise 7", text: "q w e r t y u i o p y u i o p q w e r t q w e r t y u i o p y u i o p q w e r t q w e r t y u i o p y u i o p q w e r t q w e r t y u i o p y u i o p q w e r t q w e r t y u i o p y u i o p q w e r t q w e r t y u i o p y u i o p q w e r t q w e r t y u i o p y u i o p q w e r t q w e r t y u i o p y u i o p q w e r t q w e r t y u i o p y u i o p q w e r t q w e r t y u i o p y u i o p q w e r t q w e r t y u i o p y u i o p q w e r t q w e r t y u i o p y u i o p q w e r t q w e r t y u i o p y u i o p q w e r t q w e r t y u i o p y u i o p q w e r t q w e r t y u i o p y u i o p q w e r t q w e r t y u i o p y u i o p q w e r t " },
+
+{ name: "Top Row Exercise 8", text: "q w e r t y u i o p qw er ty ui op q w e r t y u i o p qw er ty ui op q w e r t y u i o p qw er ty ui op q w e r t y u i o p qw er ty ui op q w e r t y u i o p qw er ty ui op q w e r t y u i o p qw er ty ui op q w e r t y u i o p qw er ty ui op q w e r t y u i o p qw er ty ui op q w e r t y u i o p qw er ty ui op q w e r t y u i o p qw er ty ui op q w e r t y u i o p qw er ty ui op q w e r t y u i o p qw er ty ui op q w e r t y u i o p qw er ty ui op q w e r t y u i o p qw er ty ui op q w e r t y u i o p qw er ty ui op q w e r t y u i o p qw er ty ui op " },
+
+{ name: "Top Row Exercise 9", text: "qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p qwe rty uio p " },
+
+{ name: "Top Row Exercise 10", text: "qwerty qwerty qwerty uio p uio p uio p qwerty qwerty qwerty uio p uio p uio p qwerty qwerty qwerty uio p uio p uio p qwerty qwerty qwerty uio p uio p uio p qwerty qwerty qwerty uio p uio p uio p qwerty qwerty qwerty uio p uio p uio p qwerty qwerty qwerty uio p uio p uio p qwerty qwerty qwerty uio p uio p uio p qwerty qwerty qwerty uio p uio p uio p qwerty qwerty qwerty uio p uio p uio p qwerty qwerty qwerty uio p uio p uio p qwerty qwerty qwerty uio p uio p uio p qwerty qwerty qwerty uio p uio p uio p qwerty qwerty qwerty uio p uio p uio p " },
+
+          
+          { name: "Bottom Row Exercise 1", text: "z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / z x c v b n m , . / " },
+
+{ name: "Bottom Row Exercise 2", text: "zx cv bn m zx cv bn m zx cv bn m zx cv bn m zx cv bn m zx cv bn mzx cv bn m zx cv bn m zx cv bn mzx cv bn m zx cv bn m zx cv bn mzx cv bn m zx cv bn m zx cv bn mzx cv bn m zx cv bn m zx cv bn mzx cv bn m zx cv bn m zx cv bn mzx cv bn m zx cv bn m zx cv bn mzx cv bn m zx cv bn m zx cv bn mzx cv bn m zx cv bn m zx cv bn mzx cv bn m zx cv bn m zx cv bn mzx cv bn m zx cv bn m zx cv bn mzx cv bn m zx cv bn m zx cv bn mzx cv bn m zx cv bn m zx cv bn mzx cv bn m zx cv bn m zx cv bn mzx cv bn m zx cv bn m zx cv bn mzx cv bn m zx cv bn m zx cv bn mzx cv bn m zx cv bn m zx cv bn mzx cv bn m zx cv bn m zx cv bn mzx cv bn m zx cv bn m zx cv bn m" },
+
+{ name: "Bottom Row Exercise 3", text: "z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m z x c v b n m " },
+
+{ name: "Bottom Row Exercise 4", text: "zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / zx zx cv cv bn bn nm nm ,.,. / / " },
+
+{ name: "Bottom Row Exercise 5", text: "zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm zxcvbnm " },
+
+{ name: "Bottom Row Exercise 6", text: "zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ zxcv bnm, ./ " },
+
+{ name: "Bottom Row Exercise 7", text: "zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / zx cv bn m, . / " },
+
+{ name: "Bottom Row Exercise 8", text: "z x c v b n m , . / zxcvbnm,./ zxcvbnm,./ z x c v b n m , . / zxcvbnm,./ zxcvbnm,./ z x c v b n m , . / zxcvbnm,./ zxcvbnm,./ z x c v b n m , . / zxcvbnm,./ zxcvbnm,./ z x c v b n m , . / zxcvbnm,./ zxcvbnm,./ z x c v b n m , . / zxcvbnm,./ zxcvbnm,./ z x c v b n m , . / zxcvbnm,./ zxcvbnm,./ z x c v b n m , . / zxcvbnm,./ zxcvbnm,./ z x c v b n m , . / zxcvbnm,./ zxcvbnm,./ z x c v b n m , . / zxcvbnm,./ zxcvbnm,./ z x c v b n m , . / zxcvbnm,./ zxcvbnm,./ z x c v b n m , . / zxcvbnm,./ zxcvbnm,./ " },
+
+{ name: "Bottom Row Exercise 9", text: "z x c v b n m z x c v b n m zx cv bn m z x c v b n m z x c v b n m zx cv bn m z x c v b n m z x c v b n m zx cv bn m z x c v b n m z x c v b n m zx cv bn m z x c v b n m z x c v b n m zx cv bn m z x c v b n m z x c v b n m zx cv bn m z x c v b n m z x c v b n m zx cv bn m z x c v b n m z x c v b n m zx cv bn m z x c v b n m z x c v b n m zx cv bn m z x c v b n m z x c v b n m zx cv bn m z x c v b n m z x c v b n m zx cv bn m z x c v b n m z x c v b n m zx cv bn m z x c v b n m z x c v b n m zx cv bn m z x c v b n m z x c v b n m zx cv bn m z x c v b n m z x c v b n m zx cv bn m z x c v b n m z x c v b n m zx cv bn m z x c v b n m z x c v b n m zx cv bn m z x c v b n m z x c v b n m zx cv bn m " },
+
+{ name: "Bottom Row Exercise 10", text: "zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ zxcvbnm,./ " },
+
+          
+         { "name": "Number Row Basic", "text": "1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 " },
+          
+  { "name": "Number Row Repeat", "text": "1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 " },
+  { "name": "Forward and Backward Numbers", "text": "1 2 3 4 5 6 7 8 9 0 9 8 7 6 5 4 3 2 1 0 1 2 3 4 5 6 7 8 9 0 9 8 7 6 5 4 3 2 1 0 1 2 3 4 5 6 7 8 9 0 9 8 7 6 5 4 3 2 1 0 1 2 3 4 5 6 7 8 9 0 9 8 7 6 5 4 3 2 1 0 1 2 3 4 5 6 7 8 9 0 9 8 7 6 5 4 3 2 1 0 1 2 3 4 5 6 7 8 9 0 9 8 7 6 5 4 3 2 1 0 1 2 3 4 5 6 7 8 9 0 9 8 7 6 5 4 3 2 1 0 1 2 3 4 5 6 7 8 9 0 9 8 7 6 5 4 3 2 1 0 1 2 3 4 5 6 7 8 9 0 9 8 7 6 5 4 3 2 1 0 1 2 3 4 5 6 7 8 9 0 9 8 7 6 5 4 3 2 1 0 1 2 3 4 5 6 7 8 9 0 9 8 7 6 5 4 3 2 1 0 1 2 3 4 5 6 7 8 9 0 9 8 7 6 5 4 3 2 1 0 " },
+          
+          
+  { "name": "Odd Numbers Practice", "text": "1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 1 3 5 7 9 " },
+  { "name": "Even Numbers Practice", "text": "0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 0 2 4 6 8 " },
+  { "name": "Grouped Numbers", "text": "12 34 56 78 90 09 87 65 43 21 12 34 56 78 90 09 87 65 43 21 12 34 56 78 90 09 87 65 43 21 12 34 56 78 90 09 87 65 43 21 12 34 56 78 90 09 87 65 43 21 12 34 56 78 90 09 87 65 43 21 12 34 56 78 90 09 87 65 43 21 12 34 56 78 90 09 87 65 43 21 12 34 56 78 90 09 87 65 43 21 12 34 56 78 90 09 87 65 43 21 12 34 56 78 90 09 87 65 43 21 12 34 56 78 90 09 87 65 43 21 12 34 56 78 90 09 87 65 43 21 12 34 56 78 90 09 87 65 43 21 12 34 56 78 90 09 87 65 43 21 12 34 56 78 90 09 87 65 43 21 12 34 56 78 90 09 87 65 43 21 " },
+  { "name": "Mixed Number Pattern", "text": "1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 1 4 7 0 3 6 9 2 5 8 " },
+  { "name": "Extended Number Practice", "text": "12345 67890 09876 54321 13579 24680 12345 67890 09876 54321 13579 24680 12345 67890 09876 54321 13579 24680 12345 67890 09876 54321 13579 24680 12345 67890 09876 54321 13579 24680 12345 67890 09876 54321 13579 24680 12345 67890 09876 54321 13579 24680 12345 67890 09876 54321 13579 24680 12345 67890 09876 54321 13579 24680 12345 67890 09876 54321 13579 24680 12345 67890 09876 54321 13579 24680 12345 67890 09876 54321 13579 24680 12345 67890 09876 54321 13579 24680 12345 67890 09876 54321 13579 24680 12345 67890 09876 54321 13579 24680 12345 67890 09876 54321 13579 24680 12345 67890 09876 54321 13579 24680 " },
+
+     
+  { "name": "Basic Symbols", "text": "! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) ! @ # $ % ^ & * ( ) " },
+  { "name": "Shift Symbols", "text": "~ ` - _ = + [ ] { } \\ | ~ ` - _ = + [ ] { } \\ |~ ` - _ = + [ ] { } \\ |~ ` - _ = + [ ] { } \\ |~ ` - _ = + [ ] { } \\ |~ ` - _ = + [ ] { } \\ |~ ` - _ = + [ ] { } \\ |~ ` - _ = + [ ] { } \\ |~ ` - _ = + [ ] { } \\ |~ ` - _ = + [ ] { } \\ |~ ` - _ = + [ ] { } \\ |~ ` - _ = + [ ] { } \\ |~ ` - _ = + [ ] { } \\ |~ ` - _ = + [ ] { } \\ |~ ` - _ = + [ ] { } \\ |~ ` - _ = + [ ] { } \\ |" },
+  { "name": "Punctuation Symbols", "text": "; : ' , . / < > ? ; : ' , . / < > ? ; : ' , . / < > ? ; : ' , . / < > ? ; : ' , . / < > ? ; : ' , . / < > ? ; : ' , . / < > ? ; : ' , . / < > ? ; : ' , . / < > ? ; : ' , . / < > ? ; : ' , . / < > ? ; : ' , . / < > ? ; : ' , . / < > ? " },
+  { "name": "Mixed Symbols Practice", "text": "! # $ % ^ * ( ) @ & ~ ` _ + ! # $ % ^ * ( ) @ & ~ ` _ + ! # $ % ^ * ( ) @ & ~ ` _ + ! # $ % ^ * ( ) @ & ~ ` _ + ! # $ % ^ * ( ) @ & ~ ` _ + ! # $ % ^ * ( ) @ & ~ ` _ + ! # $ % ^ * ( ) @ & ~ ` _ + ! # $ % ^ * ( ) @ & ~ ` _ + ! # $ % ^ * ( ) @ & ~ ` _ + ! # $ % ^ * ( ) @ & ~ ` _ + ! # $ % ^ * ( ) @ & ~ ` _ + ! # $ % ^ * ( ) @ & ~ ` _ + ! # $ % ^ * ( ) @ & ~ ` _ + " },
+  { "name": "Bracket Practice", "text": "[ ] { } ( ) < > [ { ( < > ) } ] [ ] { } ( ) < > [ { ( < > ) } ] [ ] { } ( ) < > [ { ( < > ) } ] [ ] { } ( ) < > [ { ( < > ) } ] [ ] { } ( ) < > [ { ( < > ) } ] [ ] { } ( ) < > [ { ( < > ) } ] [ ] { } ( ) < > [ { ( < > ) } ] [ ] { } ( ) < > [ { ( < > ) } ] [ ] { } ( ) < > [ { ( < > ) } ] [ ] { } ( ) < > [ { ( < > ) } ] [ ] { } ( ) < > [ { ( < > ) } ] [ ] { } ( ) < > [ { ( < > ) } ] [ ] { } ( ) < > [ { ( < > ) } ] [ ] { } ( ) < > [ { ( < > ) } ] " },
+  { "name": "Slash and Pipe Practice", "text": "/ \\ | / \\ | // \\\\ || // / \\ | / \\ | // \\\\ || // / \\ | / \\ | // \\\\ || // / \\ | / \\ | // \\\\ || // / \\ | / \\ | // \\\\ || // / \\ | / \\ | // \\\\ || // / \\ | / \\ | // \\\\ || // / \\ | / \\ | // \\\\ || // / \\ | / \\ | // \\\\ || // / \\ | / \\ | // \\\\ || // / \\ | / \\ | // \\\\ || // / \\ | / \\ | // \\\\ || // / \\ | / \\ | // \\\\ || // / \\ | / \\ | // \\\\ || // " },
+  { "name": "Quote Marks Practice", "text": "' ' \" \" ' ' \" \" ; : ; : ; : ' ' \" \" ' ' \" \" ; : ; : ; : ' ' \" \" ' ' \" \" ; : ; : ; : ' ' \" \" ' ' \" \" ; : ; : ; : ' ' \" \" ' ' \" \" ; : ; : ; : ' ' \" \" ' ' \" \" ; : ; : ; : ' ' \" \" ' ' \" \" ; : ; : ; : ' ' \" \" ' ' \" \" ; : ; : ; : ' ' \" \" ' ' \" \" ; : ; : ; : ' ' \" \" ' ' \" \" ; : ; : ; : ' ' \" \" ' ' \" \" ; : ; : ; : " },
+  { "name": "Advanced Symbols Row", "text": "! @ # $ % ^ & * ( ) _ + { } | : \" < > ? ~ ! @ # $ % ^ & * ( ) _ + { } | : \" < > ? ~ ! @ # $ % ^ & * ( ) _ + { } | : \" < > ? ~ ! @ # $ % ^ & * ( ) _ + { } | : \" < > ? ~ ! @ # $ % ^ & * ( ) _ + { } | : \" < > ? ~ ! @ # $ % ^ & * ( ) _ + { } | : \" < > ? ~ ! @ # $ % ^ & * ( ) _ + { } | : \" < > ? ~ ! @ # $ % ^ & * ( ) _ + { } | : \" < > ? ~ ! @ # $ % ^ & * ( ) _ + { } | : \" < > ? ~ ! @ # $ % ^ & * ( ) _ + { } | : \" < > ? ~ ! @ # $ % ^ & * ( ) _ + { } | : \" < > ? ~ ! @ # $ % ^ & * ( ) _ + { } | : \" < > ? ~ " },
+    
+            { name: "The Lost Pencil", text: "Ali loved his red pencil. It was his favorite for drawing and writing. One day, he lost it at school. He looked under his desk and inside his bag, but it was gone. He felt sad. Then, he saw his friend using a red pencil. It was Ali’s! His friend said he found it on the floor. Ali smiled and thanked him. He promised to take care of it better next time. Losing something we love teaches us to value it more." },
+          
+          { name: "A Day at the Zoo", text: "Last Sunday, Sara went to the zoo with her parents. She saw lions, elephants, and monkeys. The giraffe was so tall it could reach the tree tops. She fed peanuts to the deer and laughed at the funny monkeys. They took many pictures and ate ice cream. The weather was nice and sunny. Sara learned about animals and their homes. It was the best day of her week. She told her friends about it at school. She wants to visit again soon." },       
+         { name: "The Broken Toy", text: "Hamza had a toy car that he loved very much. One day, it fell and broke. He felt very sad and sat quietly. His mother saw him and gave him glue. Hamza carefully fixed the car. It did not look perfect, but it worked. He smiled with joy. His mother hugged him and told him he did a good job. From that day, Hamza started taking better care of his toys. He learned that fixing things is better than throwing them away." },   
+          
+     { name: "My Best Friend", text: "My best friend is Hina. She lives next door and goes to my school. We walk to school together every day. Hina is smart and always helps me with homework. We sit together in class and share our lunch. She is kind, funny, and always tells great stories. On weekends, we ride our bikes and play games. When I feel sad, she cheers me up. I feel lucky to have a friend like her. A best friend makes life better and happier." },
+      { name: "A Big Balloon", text: "I bought a big red balloon from the market. It was shiny and bright. I held the string tightly as the wind blew. The balloon danced in the air and made me laugh. My little brother wanted to play with it too. I gave it to him and he smiled with joy. We ran around the yard, letting the balloon fly above us. It was a simple thing, but it made us very happy. Sometimes, small things bring the biggest joy." },
+      { name: "A Cat in the Garden", text: "There is a white cat that comes to our garden every morning. It plays with the leaves and chases butterflies. My sister gives it milk in a small bowl. The cat drinks it and sits under the tree to rest. It looks so peaceful and happy. We named it Snowy because of its white fur. We love watching it every day. The cat has become a part of our family. Pets can bring a lot of joy without saying a word." },
+      { name: "The Clean Room", text: "Our room was messy with books, toys, and clothes all over the place. Mother asked us to clean it. My sister and I picked up the toys and put the books back on the shelf. We folded the clothes and swept the floor. After one hour, the room looked new and fresh. Mother was happy and gave us a big hug. We felt proud of our work. A clean room makes us feel better and teaches us how to stay organized." },
+      { name: "The Tall Tree", text: "There is a tall tree near our house. Its branches are wide, and birds make nests in them. In summer, we sit under its shade. In spring, it has lovely flowers. Sometimes, we read books or play games under the tree. It feels cool and peaceful. My grandfather says the tree is very old. We take care of it by watering it in dry days. The tree is like a friend. It gives us shade, joy, and fresh air every day." },
+      
+      { name: "A New School Bag", text: "Rani got a new school bag for her birthday. It was pink with cartoon pictures on it. She packed her books and pencil box carefully. She showed it to her friends the next day. Everyone liked it. She felt happy and proud. She promised to keep it clean and neat. A good school bag helps to carry all important things. It is fun to have something new and useful for school." },
+      { name: "The Hungry Bird", text: "One morning, I saw a little bird on the window. It looked hungry and weak. I placed some rice and water on a plate. The bird flew down and started eating. It chirped happily and flew away after eating. The next day, it came back again. I felt proud that I helped a tiny creature. Helping animals makes us kind. We should care for every living thing, big or small." },
+      { name: "Baking a Cake", text: "My mother and I baked a chocolate cake last Sunday. First, we mixed flour, sugar, eggs, and cocoa powder. Then we poured it into a pan and placed it in the oven. The sweet smell filled our home. After 30 minutes, the cake was ready. We decorated it with cream and cherries. Everyone loved it. It felt nice to make something together. Cooking with family is fun and full of love." },
+      { name: "Helping Grandpa", text: "My grandpa needed help with his garden. He wanted to plant new flowers. I wore my gloves and helped him dig holes. We planted roses and sunflowers. I watered them gently. Grandpa smiled and said I did a good job. I felt proud. Spending time with him was fun. He told me stories while we worked. Helping our elders shows love and respect. I will always help him again." },
+      { name: "The Birthday Party", text: "My cousin had a birthday party yesterday. There were balloons, music, and games. We played musical chairs and danced a lot. The cake was big and had candles. Everyone sang a birthday song. We ate snacks and took pictures. My cousin got many gifts. I gave him a storybook. The party was full of fun. Birthdays are special when spent with friends and family." },
+      { name: "A Visit to the Doctor", text: "Last week, I had a cold and cough. My mother took me to the doctor. We waited in the clinic. The doctor checked my throat and gave me medicine. He told me to rest and drink warm water. I felt better after two days. Doctors help us when we are sick. It is important to take medicine on time and follow what the doctor says." },
+      { name: "My Favorite Book", text: "I love reading books. My favorite book is about animals. It has colorful pictures and simple stories. I read it before sleeping every night. I learned about lions, zebras, and elephants. My father reads it with me sometimes. Books are like friends. They teach us new things and make us happy. I want to read more books every week." },
+      { name: "The Magic Show", text: "We saw a magic show at school. The magician had a black hat and a stick. He pulled out flowers, coins, and even a rabbit from the hat. Everyone clapped and shouted in joy. He did card tricks too. I couldn’t stop smiling. I wondered how he did all the tricks. It was an amazing day. Magic shows are full of fun and surprise." },
+      
+      { name: "First Day at School", text: "I was nervous on my first day at school. I wore a clean uniform and packed my bag. My mother held my hand and dropped me at the gate. My teacher welcomed me with a smile. I made two new friends and played in the garden. We colored pictures in class. When I came home, I told everything to my family. The first day became a happy memory." },
+      { name: "The Lost Puppy", text: "We saw a small puppy near the shop. It looked scared and cold. My sister gave it a biscuit. It followed us home. We gave it milk and a blanket. It wagged its tail and licked our hands. We made a poster to find its owner. After two days, a man came and thanked us. The puppy went home safely. It felt good to help." },
+      { name: "Planting a Tree", text: "Our teacher told us to plant a tree at school. We brought a small plant. We dug a hole and placed the plant in it. Then we watered it. We named it Hope. Every day we check on it. It is growing slowly. Trees give us shade and clean air. Planting a tree is a gift to nature. We must plant more trees for our earth." },
+      { name: "Watching the Stars", text: "One night, I sat on the roof with my father. We looked at the stars. They were shining like diamonds in the sky. My father showed me the moon and some planets. We used a small telescope. I saw a shooting star too. It was magical. I made a wish. Looking at the stars makes me dream big. I want to learn more about space." },
+      { name: "Learning to Ride a Bike", text: "I wanted to ride a bicycle like my brother. At first, I fell many times. I got small cuts and felt scared. But my brother helped me. He held the seat and ran beside me. Slowly, I started to balance. One day, I rode alone. I felt like flying. I was so happy. Learning something new takes time and practice." },
+      { name: "A Trip to the Market", text: "I went to the market with my mother. We bought fruits, vegetables, and bread. The market was full of people and colors. I saw fresh mangoes and red tomatoes. We carried bags and paid at the counter. I helped my mother pack everything. It was fun and also a good lesson. Markets are busy, but they teach us about daily needs." },
+      { name: "The Toy Train", text: "My uncle gave me a toy train on Eid. It was blue and had small lights. I placed it on the floor and turned it on. It moved around in circles. The sound was funny. I played with it for hours. My friends came to see it. We played together. A small toy can bring big smiles. I will keep it safe." },
+      { name: "The Kite in the Sky", text: "It was a windy afternoon. I took my kite to the roof. It was red and yellow. I ran and let it fly. The wind pulled it high into the sky. It danced with other kites. My cousin helped me hold the string. We laughed and shouted with joy. Flying kites is a happy game. The sky looks beautiful with many colors." },
+      { name: "The Helpful Policeman", text: "One day, we were lost in a big park. My little sister cried. We could not find the way out. A policeman came and talked kindly. He asked for our names and called our father. Soon, our father came to pick us. We thanked the policeman. He smiled and said, 'Always stay with your parents.' Policemen help keep us safe." },
+      { name: "The Morning Walk", text: "Every morning, my father and I go for a walk. The air is fresh and cool. We see birds flying and flowers blooming. Some people jog, while others walk slowly. We greet our neighbors and smile. Walking in the morning makes us feel fresh and strong. It is a healthy habit. After the walk, we drink water and have breakfast. Morning walks are the best way to start the day." },
+      { name: "Helping Mother Cook", text: "On Sunday, I helped my mother in the kitchen. She was making rice and curry. I washed the vegetables and passed her the spices. I also stirred the food carefully. She told me the names of all ingredients. The food smelled very tasty. We ate together as a family. My mother was happy and praised me. Cooking together makes work easy and fun." },
+      { name: "The Birthday Gift", text: "I wanted to give my sister a gift for her birthday. I saved my pocket money and bought her a cute teddy bear. I wrapped it in colorful paper and wrote a card. When I gave it to her, she smiled and hugged me. She placed it on her bed. Giving gifts shows love. It made me feel happy to make her smile." },
+      { name: "My Favorite Color", text: "My favorite color is blue. It reminds me of the sky and the sea. I have a blue bag, blue shoes, and even a blue pencil box. My room has blue curtains. Blue is calm and cool. It makes me feel peaceful. Everyone has a favorite color. Blue is mine and I love it the most." },
+      { name: "Feeding the Fish", text: "We have a small fish tank at home. There are goldfish and tiny black fish in it. Every day, I feed them fish food. They swim quickly when they see me. I clean the tank once a week with my dad. Watching fish swim is relaxing. They look so pretty and colorful. Taking care of pets teaches us love and care." },
+      { name: "The First Snow", text: "Last winter, I saw snow for the first time. It was white and soft. I wore gloves, boots, and a jacket. My brother and I made a snowman. We had a snowball fight and laughed a lot. The trees were covered in snow. It looked like a dream. Snow days are cold but very exciting. I wish it snowed every year." },
+      { name: "A Picnic in the Park", text: "We had a picnic last weekend. We went to the park with our family. We brought food, juice, and a mat. We played games and ran on the grass. Birds were singing and the wind was cool. We ate together and rested under a tree. It was a lovely day. Picnics are a fun way to enjoy time with family." },
+      { name: "The Brave Firefighter", text: "One day, there was a fire in our neighborhood. A firefighter came quickly with his team. They used water hoses to stop the fire. He carried an old man out of the building. Everyone clapped for the brave man. Firefighters risk their lives to save others. They are real heroes. We should always respect them." },
+      { name: "Making a Paper Boat", text: "It rained yesterday, and there were small puddles everywhere. I made a paper boat with white paper. I placed it in the water, and it floated. My sister made one too. We watched our boats move with the water. It was so much fun. Simple things like paper boats bring joy. We laughed and played until the sun came out." },
+      { name: "A Visit to Grandma", text: "We visited our grandmother during the holidays. She cooked delicious food and told us bedtime stories. Her house is in a small village with many trees and birds. We helped her in the garden and went for long walks. Grandma always hugs us tightly. I love visiting her. Grandparents give us love and warm memories." },
+      { name: "The Lost Book", text: "I borrowed a book from the school library. I read it every night. One day, I could not find it. I checked my bag, table, and shelf, but it was gone. I told my teacher. She said it was okay but asked me to look again. Later, I found it under my bed. I was happy. Now, I always keep books in the right place." },
+      { name: "Learning to Swim", text: "My father took me to the swimming pool. At first, I was scared of the water. He held me and showed me how to float. I practiced every week. Slowly, I started swimming by myself. Now I love swimming. It keeps me strong and active. Learning new things needs patience and courage." },
+      { name: "Cleaning the Yard", text: "Our yard was full of dry leaves and trash. My brother and I cleaned it one morning. We collected leaves, picked up plastic, and watered the plants. It looked fresh and green. Our parents praised us. A clean place looks nice and feels good. We should keep our home and streets clean too." },
+      { name: "Drawing a Rainbow", text: "After the rain, I saw a rainbow in the sky. It had seven colors. I ran inside and took my crayons. I drew the rainbow on paper and added clouds and the sun. I showed it to my parents, and they liked it. Drawing helps me express what I see. Rainbows are beautiful gifts of nature." },
+      { name: "The Farmer’s Field", text: "We visited a farm on a school trip. The farmer showed us his wheat field. He had cows, goats, and hens. We saw how he planted seeds and watered crops. He works from morning till night. Farming is hard but important work. Without farmers, we have no food. We thanked him before leaving." },
+      { name: "Wearing a Seatbelt", text: "When we travel by car, my father always tells us to wear seatbelts. They keep us safe in case of an accident. One day, the car stopped suddenly. Because I had my seatbelt on, I did not get hurt. Safety rules protect us. We should always follow them while driving or crossing roads." },
+      { name: "The Empty Bird Nest", text: "I found a small bird nest in our garden. It had no eggs or birds. It was made of twigs and leaves. My father said the birds had grown and flown away. I kept the nest safely in a box. It reminded me of nature’s wonders. Birds build homes just like us." },
+      { name: "My Dream Job", text: "When I grow up, I want to become a teacher. I love helping others learn. Teachers are kind and smart. They teach us good habits and knowledge. I will study hard and be like my favorite teacher. Dreaming big gives us goals. We must work hard to make our dreams come true." },
+      { name: "Rainy School Day", text: "It rained heavily in the morning, but school was not closed. I wore my raincoat and boots. The roads were wet, and puddles were everywhere. At school, we couldn’t play outside, so we played board games inside. The sound of the rain made the classroom cozy. At lunchtime, we shared snacks. Though it was wet and cold, we had fun. Rainy days at school are different but still enjoyable." },
+      { name: "Building with Blocks", text: "I have colorful building blocks at home. One day, I built a tall tower with them. It had windows, doors, and even a small roof. My sister helped me. We played for hours, building and rebuilding. Sometimes it fell, but we tried again. Playing with blocks helps us learn shapes and balance. It is a game that builds both fun and learning." },
+      { name: "Watching a Movie", text: "Our family watched a movie last night. It was about animals in the jungle. We sat together on the sofa and had popcorn. The movie was funny and had a good message about friendship. My little brother laughed a lot. Watching movies with family is a fun way to relax. After the movie, we talked about our favorite parts. I hope we do it again soon." },
+      { name: "Learning New Words", text: "Every day, I try to learn three new English words. I write them in a notebook and use them in a sentence. My teacher said it will improve my language skills. I enjoy learning and feel proud when I use new words correctly. Words are powerful tools. Reading books and writing help me find more. It’s a fun way to become smarter." },
+      { name: "The Loud Thunder", text: "Last night, there was a thunderstorm. The lightning flashed in the sky and thunder was very loud. I felt scared and covered my ears. My mother sat beside me and told me it was just nature. We counted the seconds between lightning and thunder. After some time, I felt better. Nature can be loud, but it is also amazing." },
+      { name: "Making a Sandwich", text: "I made a sandwich by myself for the first time. I used bread, butter, cheese, and some tomatoes. I added a bit of salt and pepper. It was simple but very tasty. I showed it to my mom and she was proud. Cooking small things helps us become independent. Now I want to try other recipes too." },
+      { name: "The Missing Sock", text: "One morning, I couldn’t find my second sock. I searched under the bed, behind the door, and even inside my school bag. Finally, I found it inside the laundry basket. I laughed at myself. My mom said keeping things in the right place saves time. Now I keep my socks together so I don’t lose them again." },
+      { name: "A Kind Act", text: "At school, I saw a boy drop his lunchbox. His food spilled on the floor. I gave him half of my lunch and sat with him. He said thank you and smiled. Helping others makes us feel good inside. A small act of kindness can make someone’s day better. I learned that being kind is always the right choice." },
+      { name: "The Umbrella Fight", text: "It was raining when we were walking home. My brother and I had only one umbrella. We argued about who would hold it. Then we both got wet. Later, we laughed about it and shared the umbrella. Sometimes, small fights teach us big lessons. Sharing is better than fighting, especially in the rain." },
+      { name: "The Story Book", text: "My teacher gave me a new storybook. It had big pictures and easy words. I read about a bear who loved honey. The story was funny and made me smile. I read it aloud to my little sister. She liked the pictures the most. Reading stories helps us learn, laugh, and dream. I want to read more books like that." },
+      { name: "The Lucky Coin", text: "I found a shiny coin on the ground near school. I picked it up and showed it to my teacher. She asked if anyone had lost it. No one claimed it, so she said I could keep it. I felt lucky. That coin now stays in my pencil box. It reminds me that honesty brings good luck." },
+      { name: "Flying to Another City", text: "I traveled by airplane for the first time. The airport was big and full of people. When the plane took off, my ears felt funny. From the window, I saw clouds and tiny houses below. It was a short flight, but I loved it. Flying is fast and exciting. I want to fly again soon and explore new places." },
+  { name: "The Toy Sale", text: "There was a toy sale at the market. My parents gave me some money. I looked at many toys and chose a small car and a puzzle. I paid by myself and got change. It felt nice to buy things on my own. That day, I learned about spending wisely and choosing carefully." },
+      { name: "The Empty Swing", text: "At the park, I saw an empty swing. I ran to it and started swinging. The wind touched my face and I felt like I was flying. Other children waited their turn. I smiled and gave them a chance too. Swinging is simple but brings great joy. Sharing swings makes playtime more fun for everyone." },
+      { name: "Helping the Teacher", text: "My teacher dropped some papers in class. I quickly helped her pick them up. She smiled and said thank you. Later, she asked me to help with arranging books too. I felt happy and proud. Helping teachers shows respect. It also makes school a better place for everyone." },
+      { name: "The Lost Tooth", text: "Last night, I lost my baby tooth. It fell while I was brushing. I showed it to my mom and placed it under my pillow. In the morning, there was a coin in its place. I smiled and felt excited. Losing teeth means growing up. Now I wait for my new tooth to come." },
+      { name: "Feeding the Birds", text: "Every morning, I sprinkle some seeds on the balcony. Soon, little birds come and peck at them. I watch them from the window. They chirp and fly around happily. Sometimes, pigeons come too. Feeding birds makes me feel calm and kind. Nature gives us joy when we care for it." },
+      { name: "My Art Project", text: "In art class, I made a colorful poster about saving water. I used blue, green, and white colors. I drew taps, drops, and a water bottle. My teacher liked it and placed it on the wall. Art helps us share ideas without speaking. I felt proud to send a good message through my drawing." },
+      { name: "The Lemonade Stand", text: "On a hot day, my sister and I set up a lemonade stand outside our house. We made cold lemonade with sugar and lemons. People passing by stopped and bought glasses. Some smiled and said it was tasty. We earned a little money and gave some to charity. It was a fun way to learn about work, teamwork, and kindness." },
+      { name: "The Little Plant", text: "I planted a small seed in a pot. Every day, I watered it and placed it in sunlight. After a week, I saw a tiny green leaf. I was so happy! I named the plant Lucky. It keeps growing. Taking care of a plant taught me patience. Even small efforts bring beautiful results with time and care." },
+      { name: "Finding a Friend", text: "On my first day at the new school, I felt nervous. I didn’t know anyone. A boy named Omar sat next to me and smiled. He shared his pencil and talked to me during lunch. We became friends quickly. A kind smile can start a strong friendship. Now, school feels like home because of him." },
+      { name: "The Paper Airplane", text: "I made a paper airplane in class. I folded the paper neatly and added my name to it. During break, I threw it in the air. It flew far and landed near the teacher. She laughed and asked me to teach others how to make it. It was fun to learn and share. Small things can bring joy to many." },
+      { name: "The Night Sky", text: "One evening, the sky was clear and full of stars. My father showed me the Big Dipper and Orion. I felt so small under the huge sky. We talked about the moon and planets. The stars blinked like tiny lights. Looking at the sky made me dream about space. I want to become an astronaut someday." },
+      { name: "My Pet Rabbit", text: "I have a white rabbit named Snow. He loves to eat carrots and jump around the garden. I built a small wooden house for him. I brush his fur and clean his cage every day. Snow is soft and gentle. Having a pet is fun, but also a big responsibility. I love taking care of him." },
+      { name: "Cleaning the Beach", text: "Our school took us to the beach to clean it. We picked up plastic bottles, wrappers, and old cans. The teachers gave us gloves and bags. After a few hours, the beach looked much better. It felt good to help the environment. Keeping nature clean is everyone’s job. I will never throw trash on the ground again." },
+      { name: "Learning to Tie My Shoes", text: "It was hard to learn how to tie my shoes. The laces kept coming undone. My mom showed me the steps again and again. One day, I did it all by myself. I jumped with joy. Now I tie my shoes every morning. Learning something new feels great when you don’t give up." },
+      { name: "The New Neighbor", text: "A new family moved into the house next door. My mother baked cookies and we went to welcome them. Their daughter is my age. We played together in the yard. She likes painting and reading just like me. Making new friends is exciting. A warm welcome makes people feel at home." },
+      { name: "The Big Drawing", text: "At school, we made a big group drawing on a long paper roll. Each student drew a part of the picture. I drew trees and birds. Others drew houses and people. When we finished, it looked like a colorful town. We hung it on the classroom wall. Working together made something beautiful." },
+      { name: "The Stuck Kite", text: "My kite flew high but got stuck in a tree. I pulled the string, but it didn’t move. I felt sad. A kind man saw me and helped get it down with a long stick. I thanked him and smiled. Sometimes we need help, and kind people make our day better." },
+  { name: "The Cold Morning", text: "One winter morning, I woke up to find fog outside. The windows were cold and the grass was white. I wore my warm coat, scarf, and gloves. School was still open, but we stayed indoors. We drank warm milk and read stories. Cold mornings can feel cozy when we dress right and stay warm." },    
+      { name: "The Class Monitor", text: "Our teacher chose me as class monitor for the week. I had to keep the class quiet and help the teacher. At first, I was nervous, but I tried my best. I reminded my friends to stay quiet and helped arrange the books. Being a monitor taught me leadership. I felt proud of my role." },
+      { name: "The Busy Market", text: "We went to the market to buy vegetables. It was full of people, colors, and noise. Sellers shouted prices, and carts rolled past us. We bought tomatoes, onions, and spinach. I helped carry the bags. The market was crowded but exciting. It’s a place where people meet, talk, and shop for daily life." },
+      { name: "The Ice Cream Truck", text: "I heard the ice cream truck's music outside. I ran to my mom and asked for some money. I bought a chocolate cone and sat on the steps to eat it. It was cold and sweet. My friend joined me with a vanilla cup. Ice cream tastes best on hot days with friends." },
+      { name: "The Forgotten Homework", text: "One day, I forgot to do my homework. I felt nervous when the teacher asked for it. I told the truth and promised to bring it the next day. She was kind and gave me another chance. I learned to always check my bag at night. Being honest is always better than making excuses." },
+      { name: "The Picnic Surprise", text: "At our family picnic, my uncle surprised us with balloons and a chocolate cake. We thought it was just a normal outing, but it was to celebrate my cousin’s good exam results. We played games, sang songs, and enjoyed the cake. Surprises make simple days special and full of joy." },
+      { name: "The Fire Drill", text: "Our school had a fire drill. The alarm rang loudly. We lined up and walked outside quietly. The teacher explained it was only practice, but we should always take it seriously. We learned how to stay safe and calm. Fire drills prepare us for real emergencies. It’s important to know what to do." },
+      { name: "The Open Window", text: "A butterfly flew into our classroom through the open window. Everyone watched as it flew around. It sat on a student’s desk and then flew out again. We all smiled. It was a small moment, but it made the day special. Nature often brings surprises, even inside a classroom." },
+          
+          [
+  {
+    "name": "The Honest Woodcutter",
+    "text": "A woodcutter lost his axe in the river. A fairy appeared and offered him gold and silver axes. He refused and said his axe was iron. The fairy admired his honesty and gave him all three axes. The woodcutter became famous for truthfulness. People praised his pure heart. Moral: Honesty always brings reward."
+  },
+  {
+    "name": "The Thirsty Crow",
+    "text": "A crow was very thirsty on a hot day. He found a pot with little water inside. The crow dropped stones one by one. Water rose, and he drank happily. His clever mind saved him. He flew away with joy. Moral: Intelligence and effort can solve problems."
+  },
+  {
+    "name": "The Lion and the Mouse",
+    "text": "A lion caught a tiny mouse. The mouse begged to be free. Later, the mouse cut the lion’s net with his teeth. The lion was amazed. They became friends forever. Even the small can help the mighty. Moral: Kindness is never wasted."
+  },
+  {
+    "name": "The Greedy Dog",
+    "text": "A dog found a bone and crossed a river. He saw his reflection in the water. Thinking it was another dog, he barked. The bone fell into the river. He lost everything. His greed taught him a lesson. Moral: Greed leads to loss."
+  },
+  {
+    "name": "The Farmer and the Snake",
+    "text": "A farmer saved a frozen snake from the cold. When it warmed up, the snake bit him. The farmer cried in pain and died. He realized his mistake too late. Helping the wicked brings harm. Moral: Be kind, but be wise."
+  },
+  {
+    "name": "The Hare and the Tortoise",
+    "text": "A fast hare laughed at a slow tortoise. They decided to race. The hare slept midway, while the tortoise moved steadily. The tortoise won the race. Slow and steady truly wins. Moral: Consistency beats speed."
+  },
+  {
+    "name": "The Fox and the Grapes",
+    "text": "A hungry fox saw grapes hanging high. He jumped again and again but failed. Tired, he said the grapes were sour. He walked away sadly. He blamed what he couldn’t reach. Moral: It’s easy to despise what you can’t have."
+  },
+  {
+    "name": "The Ant and the Grasshopper",
+    "text": "An ant worked hard storing food for winter. The grasshopper sang and laughed all summer. Winter came, and the grasshopper was hungry. He begged the ant for food. The ant reminded him of his laziness. Moral: Work hard today for a better tomorrow."
+  },
+  {
+    "name": "The Golden Egg",
+    "text": "A farmer’s hen laid a golden egg daily. The farmer became greedy. He killed the hen for all eggs at once. But he found none. He lost his treasure. His greed destroyed him. Moral: Greed can ruin blessings."
+  },
+  {
+    "name": "The Two Friends and the Bear",
+    "text": "Two friends walked through a forest. A bear appeared suddenly. One climbed a tree; the other lay still. The bear sniffed and left. The friend on the tree asked what the bear said. He replied, never trust selfish friends. Moral: True friendship is tested in danger."
+  },
+  {
+    "name": "The Wolf in Sheep’s Clothing",
+    "text": "A wolf wore a sheep’s skin to trick the flock. The shepherd noticed and caught him. He punished the wolf for his lies. The flock was saved. Lies never last forever. Moral: Deception always gets exposed."
+  },
+  {
+    "name": "The Wise Old Owl",
+    "text": "An owl lived in an oak tree. He saw and heard everything silently. Over time, he spoke less and listened more. People came to him for advice. His silence made him wise. Moral: Listening more brings wisdom."
+  },
+  {
+    "name": "The Crow and the Peacock",
+    "text": "The crow wished to be colorful like the peacock. He wore peacock feathers and danced. Other crows laughed at him. He lost his identity. He realized beauty lies in being yourself. Moral: Be proud of who you are."
+  },
+  {
+    "name": "The Bundle of Sticks",
+    "text": "A father had quarrelling sons. He gave them a bundle of sticks to break. Together they failed; alone they succeeded. Unity made them strong. The sons learned cooperation. Moral: Unity is strength."
+  },
+  {
+    "name": "The Foolish Goat",
+    "text": "A goat saw a fox cross a bridge over a well. He tried to follow but fell into the water. The fox laughed and walked away. The goat regretted not thinking. Moral: Think before you act."
+  },
+  {
+    "name": "The Honest Boy",
+    "text": "A boy found a lost wallet and returned it. The owner was rich and grateful. He rewarded the boy generously. The town praised his honesty. His parents felt proud. Moral: Truth builds respect."
+  },
+  {
+    "name": "The Brave Little Bird",
+    "text": "A little bird saved her chicks from a snake. She pecked and shouted till help arrived. The snake ran away. Her courage inspired others. Small wings can do big deeds. Moral: Bravery is not about size."
+  },
+  {
+    "name": "The Broken Promise",
+    "text": "A boy promised his friend to share food. But he broke his word. Later, when he needed help, no one trusted him. He felt lonely. Keeping promises keeps friendships strong. Moral: Never break your word."
+  },
+  {
+    "name": "The Farmer’s Dream",
+    "text": "A farmer dreamt of gold hidden in his field. He dug everywhere but found none. His digging made the soil fertile. Crops grew in plenty. His hard work paid off. Moral: Hard work always brings success."
+  },
+  {
+    "name": "The Kind Traveler",
+    "text": "A traveler helped an injured man on the road. Later, that man turned out to be a king in disguise. He rewarded the traveler. His kindness brought blessings. Doing good never goes unnoticed. Moral: Help others without expecting reward."
+  }
+],
+         
+        ]
+
+        // --- Initialization ---
+        function init() {
+            populateParagraphs();
+            setupScreen.classList.remove('hidden');
+            typingScreen.classList.add('hidden');
+            resultsScreen.classList.add('hidden');
+            startBtn.addEventListener('click', startGame);
+            restartBtn.addEventListener('click', resetGame);
+            restartFromResultsBtn.addEventListener('click', resetGame); // Feature 3
+            downloadReportBtn.addEventListener('click', downloadReport);
+            downloadMistakesBtn.addEventListener('click', downloadMistakes); // Feature 2
+            
+            typingInput.addEventListener('keydown', e => {
+                if (!isBackspaceEnabled && e.key === 'Backspace') {
+                    e.preventDefault();
+                }
+                if (e.key === 'Alt') {
+                    e.preventDefault();
+                }
+            });
+            typingInput.addEventListener('input', handleTyping);
+        }
+
+        function populateParagraphs() {
+            paragraphs.forEach((p, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = p.name;
+                paragraphSelect.appendChild(option);
+            });
+        }
+
+        // --- Game Flow ---
+        function startGame(e) {
+            e.preventDefault();
+            if (nameInput.value.trim() === '' || rollNoInput.value.trim() === '') {
+                alert('Please enter your Name and Roll No.');
+                return;
+            }
+
+            timeLimit = parseInt(timeSelect.value);
+            timeLeft = timeLimit;
+            isBackspaceEnabled = backspaceToggle.checked;
+            
+            const selectedParagraphIndex = paragraphSelect.value;
+            const selectedParagraph = paragraphs[selectedParagraphIndex].text;
+
+            paragraphWords = selectedParagraph.split(' ');
+            totalChars = selectedParagraph.length;
+            paragraphDisplay.innerHTML = '';
+            paragraphWords.forEach(word => {
+                const span = document.createElement('span');
+                span.textContent = word + ' ';
+                paragraphDisplay.appendChild(span);
+            });
+            
+            setupScreen.classList.add('hidden');
+            typingScreen.classList.remove('hidden');
+            resultsScreen.classList.add('hidden');
+            
+            resetState();
+            updateTimerDisplay();
+            paragraphDisplay.children[0].classList.add('active');
+            typingInput.focus();
+        }
+
+        function handleTyping() {
+            if (!isTyping) {
+                isTyping = true;
+                startTimer();
+            }
+
+            const currentWordSpan = paragraphDisplay.children[currentWordIndex];
+            const currentWord = paragraphWords[currentWordIndex];
+            const typedValue = typingInput.value;
+
+            charTyped++;
+
+            if (typedValue.endsWith(' ')) {
+                const typedWord = typedValue.trim();
+                if (typedWord === currentWord) {
+                    currentWordSpan.classList.add('correct');
+                } else {
+                    totalMistakes++;
+                    mistakesDisplay.textContent = totalMistakes;
+                    currentWordSpan.classList.add('incorrect');
+                    mistakeLog.push({ original: currentWord, typed: typedWord });
+                }
+                currentWordSpan.classList.remove('active');
+                
+                currentWordIndex++;
+                if (currentWordIndex >= paragraphWords.length) {
+                    endGame();
+                    return;
+                }
+                
+                paragraphDisplay.children[currentWordIndex].classList.add('active');
+                typingInput.value = '';
+            } else {
+                if (currentWord.startsWith(typedValue)) {
+                    currentWordSpan.classList.remove('incorrect');
+                } else {
+                    currentWordSpan.classList.add('incorrect');
+                }
+            }
+        }
+
+        function startTimer() {
+            timer = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+
+            wpmInterval = setInterval(() => {
+                if(isTyping){
+                    const currentWpm = calculateWPM();
+                    wpmDisplay.textContent = currentWpm;
+                    wpmHistory.push(currentWpm);
+                }
+            }, 2000);
+        }
+        
+        function endGame() {
+            clearInterval(timer);
+            clearInterval(wpmInterval);
+            isTyping = false;
+            typingInput.disabled = true;
+
+            const finalWPM = calculateWPM();
+            const accuracy = charTyped > 0 ? Math.max(0, ((charTyped - (totalMistakes*5)) / charTyped) * 100) : 0;
+            
+            typingScreen.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+            
+            userInfoDisplay.innerHTML = `
+                <strong>Name:</strong> ${nameInput.value} | 
+                <strong>Roll No:</strong> ${rollNoInput.value} <br>
+                <strong>Date:</strong> ${new Date().toLocaleDateString()} |
+                <strong>Time:</strong> ${new Date().toLocaleTimeString()}
+            `;
+            resultWpm.textContent = finalWPM;
+            resultAccuracy.textContent = `${accuracy.toFixed(2)}%`;
+            resultMistakes.textContent = totalMistakes;
+            resultTime.textContent = `${timeLimit - timeLeft}s`;
+
+            renderMistakes();
+            renderChart();
+        }
+
+        function resetGame() {
+            if (isTyping) {
+                endGame();
+            }
+            setupScreen.classList.remove('hidden');
+            typingScreen.classList.add('hidden');
+            resultsScreen.classList.add('hidden');
+            
+            nameInput.value = '';
+            rollNoInput.value = '';
+            
+            resetState();
+            paragraphDisplay.innerHTML = '';
+        }
+
+        function resetState() {
+            clearInterval(timer);
+            clearInterval(wpmInterval);
+            timeLeft = timeLimit;
+            charTyped = 0;
+            totalMistakes = 0;
+            currentWordIndex = 0;
+            isTyping = false;
+            mistakeLog = [];
+            wpmHistory = [];
+            wpmDisplay.textContent = '0';
+            mistakesDisplay.textContent = '0';
+            typingInput.disabled = false;
+            typingInput.value = '';
+            if(wpmChart) {
+                wpmChart.destroy();
+            }
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function calculateWPM() {
+            const timeElapsedMinutes = (timeLimit - timeLeft) / 60;
+            if (timeElapsedMinutes === 0) return 0;
+            const grossWPM = (charTyped / 5) / timeElapsedMinutes;
+            const netWPM = Math.round(grossWPM - (totalMistakes / timeElapsedMinutes));
+            return Math.max(0, netWPM);
+        }
+
+        function renderMistakes() {
+            if (mistakeLog.length > 0) {
+                mistakesDetails.classList.remove('hidden');
+                downloadMistakesBtn.classList.remove('hidden');
+                mistakesList.innerHTML = mistakeLog.map(m => 
+                    `<div><span class="original-word">${m.original}</span> -> <span class="typed-word">${m.typed || '(missed)'}</span></div>`
+                ).join('');
+            } else {
+                mistakesDetails.classList.add('hidden');
+                downloadMistakesBtn.classList.add('hidden');
+            }
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('wpm-chart').getContext('2d');
+            const labels = Array.from({ length: wpmHistory.length }, (_, i) => (i + 1) * 2);
+
+            wpmChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'WPM Over Time (Words Per Minute)',
+                        data: wpmHistory,
+                        borderColor: '#007BFF',
+                        backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: { responsive: true, scales: { y: { beginAtZero: true, title: { display: true, text: 'WPM' } }, x: { title: { display: true, text: 'Time (seconds)' } } } }
+            });
+        }
+
+        function downloadReport() {
+            const reportCard = document.getElementById('report-card');
+            const spinner = downloadReportBtn.querySelector('.spinner');
+            const btnText = downloadReportBtn.querySelector('.btn-text');
+            generateImage(reportCard, 'TypingReport', spinner, btnText);
+        }
+        
+        function downloadMistakes() {
+            const mistakesBox = document.getElementById('mistakes-details');
+            const spinner = downloadMistakesBtn.querySelector('.spinner');
+            const btnText = downloadMistakesBtn.querySelector('.btn-text');
+            generateImage(mistakesBox, 'TypingMistakes', spinner, btnText);
+        }
+
+        // --- UPDATED FUNCTION TO CAPTURE ALL MISTAKES ---
+        function generateImage(element, baseFileName, spinner, btnText) {
+            // Temporarily expand the mistakes list to capture all content
+            if (mistakeLog.length > 0) {
+                mistakesList.style.maxHeight = 'none';
+                mistakesList.style.overflowY = 'visible';
+            }
+
+            spinner.classList.remove('hidden');
+            btnText.classList.add('hidden');
+
+            html2canvas(element, { 
+                scale: 2,
+                useCORS: true 
+            }).then(canvas => {
+                const link = document.createElement('a');
+                const userName = nameInput.value.replace(/ /g, '_') || 'User';
+                const date = new Date().toISOString().slice(0, 10);
+                link.download = `${baseFileName}_${userName}_${date}.jpg`;
+                link.href = canvas.toDataURL('image/jpeg', 0.9);
+                link.click();
+            }).catch(err => {
+                console.error('Oops, something went wrong!', err);
+                alert('Could not generate the image. Please try again.');
+            }).finally(() => {
+                spinner.classList.add('hidden');
+                btnText.classList.remove('hidden');
+
+                // Revert the styles back to make the list scrollable again
+                if (mistakeLog.length > 0) {
+                    mistakesList.style.maxHeight = ''; // Reverts to stylesheet's rule
+                    mistakesList.style.overflowY = ''; // Reverts to stylesheet's rule
+                }
+            });
+        }
+
+        // --- Start the application ---
+        init();
+    });
+    </script>
+</body>
+</html>
